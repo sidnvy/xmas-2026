@@ -327,8 +327,9 @@
     pointer-events: auto;
     display: flex;
     flex-wrap: nowrap;
-    gap: 8px;
-    padding: 8px;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px;
     border-radius: 999px;
     background: var(--glass);
     border: 1px solid var(--glass-border);
@@ -336,23 +337,22 @@
     -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     max-width: 100%;
-    overflow-x: auto;
   }
 
   .dock-btn {
     border: 1px solid transparent;
     background: rgba(231, 194, 120, 0.08);
     color: var(--gold-soft);
-    padding: 9px 13px;
+    padding: 9px 11px;
     border-radius: 999px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-family: inherit;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.03em;
     white-space: nowrap;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     transition: all 0.22s ease;
   }
 
@@ -543,10 +543,10 @@
   <div class="bottom-area">
     <div class="gesture-tip" id="gestureTip">左右滑动旋转圣诞树 · 轻点夜空放烟花</div>
     <div class="dock">
-      <button class="dock-btn primary" id="btnFirework">🎆 放烟花</button>
-      <button class="dock-btn" id="btnSaigon">☕ 西贡彩蛋</button>
-      <button class="dock-btn" id="btnSpark">🔥 续火花</button>
-      <button class="dock-btn" id="btnFortune">🎁 抽圣诞签</button>
+      <button class="dock-btn primary" id="btnFirework">🎆 烟花</button>
+      <button class="dock-btn" id="btnSaigon">☕ 西贡</button>
+      <button class="dock-btn" id="btnSpark">🔥 火花</button>
+      <button class="dock-btn" id="btnFortune">🎁 抽签</button>
     </div>
   </div>
 </div>
