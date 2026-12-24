@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>西贡圣诞夜：找回失踪的雪花密钥</title>
+<style>
+  :root {
+    --bg: #050a18;
+    --panel: rgba(12, 22, 44, 0.78);
+    --border: rgba(255, 255, 255, 0.14);
+    --gold: #f7d78a;
+    --emerald: #34d399;
+    --cyan: #38bdf8;
+    --rose: #fb7185;
+    --text: #f1f5f9;
+    --muted: rgba(203, 213, 225, 0.72);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    min-height: 100%; min-height: 100dvh;
+    background: radial-gradient(circle at 50% 0%, #0f2042 0%, #050a18 65%, #02040b 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Snowfall bg canvas */
+  #bg-snow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+
+  .app {
+    position: relative; z-index: 2;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    min-height: 100dvh;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .brand-eyebrow {
+    font-size: 10.5px; letter-spacing: 0.22em; color: var(--gold); text-transform: uppercase;
+  }
+  .brand-title {
+    font-size: 20px; font-weight: 700;
+    background: linear-gradient(120deg, #fff, #fde68a 55%, #6ee7b7);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .top-btns { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: #fff; font-size: 15px; cursor: pointer;
+    display: grid; place-items: center;
+    backdrop-filter: blur(12px);
+  }
+  .icon-btn.active { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 14px rgba(247,215,138,0.28); }
+
+  /* Stepper */
+  .stepper {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  .step-pill {
+    padding: 8px 6px; border-radius: 12px; text-align: center;
+    font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--muted);
+    transition: all 0.25s ease;
+  }
+  .step-pill.current {
+    background: rgba(247,215,138,0.14);
+    border-color: rgba(247,215,138,0.55);
+    color: #fef3c7;
+    box-shadow: 0 0 18px rgba(247,215,138,0.15);
+  }
+  .step-pill.done {
+    background: rgba(52,211,153,0.14);
+    border-color: rgba(52,211,153,0.45);
+    color: #a7f3d0;
+  }
+
+  /* Main Stage Card */
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px 18px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .stage-head h2 { font-size: 18px; color: #fef3c7; margin-bottom: 6px; }
+  .stage-head p { font-size: 13.5px; line-height: 1.65; color: var(--muted); }
+
+  .hint-box {
+    display: none;
+    padding: 10px 12px; border-radius: 12px;
+    background: rgba(56,189,248,0.12);
+    border: 1px solid rgba(56,189,248,0.32);
+    font-size: 12.5px; line-height: 1.6; color: #bae6fd;
+  }
+  .hint-box.show { display: block; }
+
+  .actions-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-top: 4px;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.07);
+    color: #f8fafc;
+    padding: 9px 14px; border-radius: 12px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,0.13); }
+  .btn:active { transform: scale(0.96); }
+  .btn.primary {
+    background: linear-gradient(135deg, rgba(247,215,138,0.28), rgba(52,211,153,0.28));
+    border-color: rgba(247,215,138,0.55);
+    color: #fef3c7;
+  }
+
+  /* Stage 1: 3x3 Lights Out */
+  .lights-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    max-width: 280px; width: 100%; margin: 6px auto;
+  }
+  .bulb {
+    aspect-ratio: 1; border-radius: 18px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(15, 23, 42, 0.9);
+    display: grid; place-items: center;
+    font-size: 28px; cursor: pointer;
+    transition: all 0.22s cubic-bezier(0.22,1,0.36,1);
+    color: rgba(148,163,184,0.35);
+    position: relative;
+  }
+  .bulb.on {
+    background: radial-gradient(circle at 50% 40%, rgba(253,224,71,0.38), rgba(16,185,129,0.22));
+    border-color: rgba(253,224,71,0.8);
+    color: #fef08a;
+    box-shadow: 0 0 26px rgba(253,224,71,0.35), inset 0 0 14px rgba(253,224,71,0.25);
+  }
+  .bulb.hint-pulse {
+    outline: 2px solid var(--cyan);
+    box-shadow: 0 0 22px rgba(56,189,248,0.65);
+  }
+
+  /* Stage 2: 3-Dial Trivia Lock */
+  .dial-list { display: flex; flex-direction: column; gap: 14px; }
+  .dial-item {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 12px;
+  }
+  .dial-q { font-size: 13px; color: #e2e8f0; margin-bottom: 10px; line-height: 1.5; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 12px; border-radius: 999px; font-size: 12.5px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(15,23,42,0.7); color: #cbd5e1;
+    cursor: pointer; transition: all 0.2s ease;
+  }
+  .chip.selected {
+    background: rgba(247,215,138,0.22);
+    border-color: var(--gold); color: #fef3c7;
+    box-shadow: 0 0 14px rgba(247,215,138,0.25);
+  }
+  .status-msg { font-size: 13px; text-align: center; min-height: 20px; color: var(--rose); }
+  .status-msg.ok { color: var(--emerald); }
+
+  /* Stage 3: 4x4 Fiber Optic Grid */
+  .pipe-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .pipe-endpoints {
+    width: 100%; max-width: 300px;
+    display: flex; justify-content: space-between; font-size: 12px; color: var(--gold);
+  }
+  .pipe-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    width: 100%; max-width: 300px;
+  }
+  .pipe-cell {
+    aspect-ratio: 1; border-radius: 12px;
+    background: rgba(10, 18, 36, 0.92);
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer; display: grid; place-items: center;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+  }
+  .pipe-cell.powered {
+    border-color: rgba(52,211,153,0.65);
+    box-shadow: 0 0 16px rgba(52,211,153,0.24);
+  }
+  .pipe-cell.hint-pulse { outline: 2px solid var(--gold); }
+  .pipe-cell svg {
+    width: 100%; height: 100%;
+    transition: transform 0.22s cubic-bezier(0.22,1,0.36,1);
+  }
+
+  /* Stage 4: 3-Ring Orbital Resonance */
+  .orbit-box {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+  }
+  .orbit-svg { width: 250px; height: 250px; max-width: 100%; }
+  .ring-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+  .ring-btn {
+    padding: 10px 6px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color: #f8fafc; font-size: 12px; line-height: 1.4;
+    cursor: pointer; text-align: center;
+  }
+  .ring-btn:active { transform: scale(0.95); }
+  .ring-btn b { display: block; color: var(--gold); font-size: 13px; margin-bottom: 2px; }
+
+  /* Finale 3D Celebration */
+  #finale-screen {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; background: #030712;
+  }
+  #finale-screen.show { display: block; }
+  #finale-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .finale-overlay {
+    position: fixed; inset: 0; z-index: 35; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: max(20px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
+  }
+  .finale-top { text-align: center; }
+  .finale-top .eyebrow { font-size: 11px; letter-spacing: 0.25em; color: var(--gold); }
+  .finale-top h1 {
+    font-size: clamp(22px, 5vw, 32px); margin-top: 4px;
+    background: linear-gradient(120deg, #fff, #fde68a 50%, #6ee7b7);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .finale-card {
+    pointer-events: auto;
+    max-width: 440px; width: 100%; margin: 0 auto;
+    background: rgba(8, 16, 34, 0.72);
+    border: 1px solid rgba(247,215,138,0.36);
+    border-radius: 20px; padding: 18px 18px 16px;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .finale-card p { font-size: 13.5px; line-height: 1.75; color: rgba(241,245,249,0.92); }
+  .finale-card p + p { margin-top: 8px; }
+  .finale-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .finale-sig { font-size: 12px; color: var(--gold); }
+</style>
+</head>
+<body>
+
+<canvas id="bg-snow"></canvas>
+
+<div class="app" id="game-app">
+  <header class="topbar">
+    <div>
+      <div class="brand-eyebrow">SAIGON CHRISTMAS EVE · 2026</div>
+      <div class="brand-title">西贡圣诞夜：雪花密钥</div>
+    </div>
+    <div class="top-btns">
+      <button class="icon-btn" id="btn-bgm" title="切换八音盒音效">♪</button>
+    </div>
+  </header>
+
+  <div class="stepper" id="stepper">
+    <div class="step-pill current">01 灯串矩阵</div>
+    <div class="step-pill">02 密码锁</div>
+    <div class="step-pill">03 光纤树</div>
+    <div class="step-pill">04 星轨共振</div>
+  </div>
+
+  <main class="stage-card" id="stage-container"></main>
+</div>
+
+<div id="finale-screen">
+  <div id="finale-canvas"></div>
+  <div class="finale-overlay">
+    <div class="finale-top">
+      <div class="eyebrow">SNOWFLAKE KEY UNLOCKED · 4/4 CLEARED</div>
+      <h1>Sid 平安夜快乐！🎄</h1>
+    </div>
+    <div class="finale-card">
+      <p>四重机关全部通关！刚才隔离模式嘴炮画的大饼，总算由本体连夜补票做成真货了。点击夜空任意位置都能放 3D 烟花。</p>
+      <p>祝 Sid 在西贡的圣诞夜咖啡顺口、新框架越调越丝滑、所有项目稳步推进；也谢谢阿万出题监工，今天这波联手验收满分！</p>
+      <div class="finale-bar">
+        <span class="finale-sig">阿万 &amp; 图老四 联合献上 · 2026.12.24</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn primary" id="btn-finale-fw">🎆 放烟花</button>
+          <button class="btn" id="btn-replay">再玩一次</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // --- Background 2D Snowfall ---
+  const snowCanvas = document.getElementById('bg-snow');
+  const sctx = snowCanvas.getContext('2d');
+  let sw = 0, sh = 0;
+  const flakes = Array.from({ length: 70 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 1 + Math.random() * 2.2,
+    vy: 0.25 + Math.random() * 0.65,
+    vx: (Math.random() - 0.5) * 0.35
+  }));
+  function resizeSnow() {
+    sw = snowCanvas.width = window.innerWidth;
+    sh = snowCanvas.height = window.innerHeight;
+  }
+  resizeSnow();
+  window.addEventListener('resize', resizeSnow);
+  function drawSnow() {
+    sctx.clearRect(0, 0, sw, sh);
+    sctx.fillStyle = 'rgba(226, 240, 255, 0.55)';
+    for (const f of flakes) {
+      f.y += f.vy / sh * 1.4;
+      f.x += f.vx / sw * 1.2;
+      if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+      if (f.x < 0) f.x = 1;
+      if (f.x > 1) f.x = 0;
+      sctx.beginPath();
+      sctx.arc(f.x * sw, f.y * sh, f.r, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    requestAnimationFrame(drawSnow);
+  }
+  drawSnow();
+
+  // --- Web Audio API Music Box & SFX ---
+  let audioCtx = null;
+  let bgmOn = false;
+  let bgmTimer = null;
+  let noteIdx = 0;
+  const bgmNotes = [
+    [392, 1], [523.25, 1], [523.25, 0.5], [587.33, 0.5], [523.25, 0.5], [493.88, 0.5],
+    [440, 1], [440, 1], [440, 1], [587.33, 1], [587.33, 0.5], [659.25, 0.5], [587.33, 0.5], [523.25, 0.5],
+    [493.88, 1], [392, 1], [392, 1], [659.25, 1], [659.25, 0.5], [698.46, 0.5], [659.25, 0.5], [587.33, 0.5],
+    [523.25, 1], [440, 1], [392, 0.5], [392, 0.5], [440, 1], [587.33, 1], [493.88, 1], [523.25, 2]
+  ];
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, dur = 0.22, vol = 0.08, type = 'sine') {
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur + 0.02);
+    } catch (_) {}
+  }
+  function sfxClick() { playTone(660, 0.12, 0.06, 'triangle'); }
+  function sfxWin() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, 0.35, 0.09, 'sine'), i * 95));
+  }
+  function tickBgm() {
+    if (!bgmOn) return;
+    const [f, b] = bgmNotes[noteIdx++ % bgmNotes.length];
+    playTone(f, b * 0.48, 0.05, 'sine');
+    bgmTimer = setTimeout(tickBgm, b * 390);
+  }
+  const btnBgm = document.getElementById('btn-bgm');
+  btnBgm.addEventListener('click', () => {
+    ensureAudio();
+    bgmOn = !bgmOn;
+    btnBgm.classList.toggle('active', bgmOn);
+    if (bgmOn) tickBgm();
+    else if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; }
+  });
+
+  // --- Game State ---
+  let currentStage = 0;
+  const container = document.getElementById('stage-container');
+  const stepper = document.getElementById('stepper');
+
+  function updateStepper() {
+    const pills = stepper.querySelectorAll('.step-pill');
+    pills.forEach((el, idx) => {
+      el.classList.remove('current', 'done');
+      if (idx < currentStage) el.classList.add('done');
+      else if (idx === currentStage) el.classList.add('current');
+    });
+  }
+
+  function advanceStage() {
+    sfxWin();
+    currentStage++;
+    if (currentStage >= 4) {
+      updateStepper();
+      launchFinale();
+    } else {
+      updateStepper();
+      renderStage();
+    }
+  }
+
+  // =========================================================================
+  // STAGE 1: 圣诞灯串异或矩阵 (3x3 Lights Out - guaranteed solvable!)
+  // =========================================================================
+  function renderStage1() {
+    // Start from all-on, toggle cells [0, 4, 8, 1] -> exact solution is clicking [0, 4, 8, 1]
+    const grid = Array(9).fill(true);
+    const solutionSet = new Set([0, 4, 8, 1]);
+    function toggleAt(idx) {
+      const r = Math.floor(idx / 3), c = idx % 3;
+      const coords = [[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+      for (const [nr, nc] of coords) {
+        if (nr >= 0 && nr < 3 && nc >= 0 && nc < 3) {
+          grid[nr * 3 + nc] = !grid[nr * 3 + nc];
+        }
+      }
+    }
+    solutionSet.forEach(i => toggleAt(i));
+    const remainingClicks = new Set(solutionSet);
+
+    container.innerHTML = `
+      <div class="stage-head">
+        <h2>第 1 关 · 圣诞灯串异或矩阵</h2>
+        <p>西贡咖啡馆的圣诞灯串接线错乱了：点击任意一盏灯，会同时翻转它自己与上下左右相邻灯的状态。把全部 9 盏灯同时点亮！</p>
+      </div>
+      <div class="lights-grid" id="lights-grid"></div>
+      <div class="hint-box" id="s1-hint"></div>
+      <div class="actions-row">
+        <button class="btn" id="s1-reset">重置矩阵</button>
+        <button class="btn" id="s1-hint-btn">防卡关提示</button>
+      </div>
+    `;
+
+    const gridEl = document.getElementById('lights-grid');
+    const hintBox = document.getElementById('s1-hint');
+    let highlighted = -1;
+
+    function draw() {
+      gridEl.innerHTML = '';
+      grid.forEach((on, idx) => {
+        const b = document.createElement('button');
+        b.className = 'bulb' + (on ? ' on' : '') + (idx === highlighted ? ' hint-pulse' : '');
+        b.textContent = on ? '✦' : '○';
+        b.addEventListener('click', () => {
+          sfxClick();
+          highlighted = -1;
+          toggleAt(idx);
+          if (remainingClicks.has(idx)) remainingClicks.delete(idx);
+          else remainingClicks.add(idx);
+          draw();
+          if (grid.every(Boolean)) {
+            setTimeout(advanceStage, 350);
+          }
+        });
+        gridEl.appendChild(b);
+      });
+    }
+    draw();
+
+    document.getElementById('s1-reset').addEventListener('click', () => {
+      sfxClick();
+      renderStage1();
+    });
+    document.getElementById('s1-hint-btn').addEventListener('click', () => {
+      sfxClick();
+      const next = [...remainingClicks][0];
+      if (next !== undefined) {
+        highlighted = next;
+        hintBox.textContent = `提示：点击蓝框标出的第 ${Math.floor(next/3)+1} 行、第 ${(next%3)+1} 列灯泡（共还差 ${remainingClicks.size} 步）。`;
+        hintBox.classList.add('show');
+        draw();
+      }
+    });
+  }
+
+  // =========================================================================
+  // STAGE 2: 平安夜三轮密码锁 (Today's real chat memes!)
+  // =========================================================================
+  function renderStage2() {
+    const questions = [
+      {
+        q: '密钥环 A · 今天给阿万的 3D 圣诞树里，绕轨巡航的专属头像彩蛋是？',
+        opts: ['戴圣诞帽的绿球', '机械小驯鹿', '像素圣诞老人', '发光雪人'],
+        ans: 0
+      },
+      {
+        q: '密钥环 B · 阿万凌晨聊框架迁移时甩出的极客公式 diff(goal, now) -> ？',
+        opts: ['git push -f', 'best next move', 'sudo reboot', 'hello world'],
+        ans: 1
+      },
+      {
+        q: '密钥环 C · 2026 年这个圣诞夜，Sid 正在哪座城市常驻咖啡馆办公？',
+        opts: ['雷克雅未克', '札幌', '胡志明市（西贡）', '苏黎世'],
+        ans: 2
+      }
+    ];
+    const picked = [-1, -1, -1];
+
+    container.innerHTML = `
+      <div class="stage-head">
+        <h2>第 2 关 · 平安夜三轮密码锁</h2>
+        <p>三组密钥全藏在今天聊天里的真实梗里，把三个密钥环全部拨到正确位置即可解锁。</p>
+      </div>
+      <div class="dial-list" id="dial-list"></div>
+      <div class="status-msg" id="s2-status"></div>
+      <div class="hint-box" id="s2-hint">提示：想想阿万的微信头像、凌晨那句极客方法论公式，以及你此刻所在的热带咖啡馆城市。</div>
+      <div class="actions-row">
+        <button class="btn" id="s2-hint-btn">防卡关提示</button>
+        <button class="btn primary" id="s2-verify">验证三轮密钥</button>
+      </div>
+    `;
+
+    const listEl = document.getElementById('dial-list');
+    const statusEl = document.getElementById('s2-status');
+
+    function draw() {
+      listEl.innerHTML = '';
+      questions.forEach((item, qi) => {
+        const box = document.createElement('div');
+        box.className = 'dial-item';
+        box.innerHTML = `<div class="dial-q">${item.q}</div><div class="chip-row"></div>`;
+        const row = box.querySelector('.chip-row');
+        item.opts.forEach((opt, oi) => {
+          const c = document.createElement('button');
+          c.className = 'chip' + (picked[qi] === oi ? ' selected' : '');
+          c.textContent = opt;
+          c.addEventListener('click', () => {
+            sfxClick();
+            picked[qi] = oi;
+            statusEl.textContent = '';
+            draw();
+          });
+          row.appendChild(c);
+        });
+        listEl.appendChild(box);
+      });
+    }
+    draw();
+
+    document.getElementById('s2-hint-btn').addEventListener('click', () => {
+      sfxClick();
+      document.getElementById('s2-hint').classList.add('show');
+    });
+    document.getElementById('s2-verify').addEventListener('click', () => {
+      if (picked.some(v => v < 0)) {
+        playTone(220, 0.2, 0.08, 'sawtooth');
+        statusEl.className = 'status-msg';
+        statusEl.textContent = '还有密钥环没拨好呢，三组都选一下！';
+        return;
+      }
+      const ok = questions.every((q, i) => picked[i] === q.ans);
+      if (ok) {
+        statusEl.className = 'status-msg ok';
+        statusEl.textContent = '✦ 密钥吻合！正在解锁下一关…';
+        setTimeout(advanceStage, 450);
+      } else {
+        playTone(200, 0.25, 0.08, 'sawtooth');
+        const wrongCount = questions.filter((q, i) => picked[i] !== q.ans).length;
+        statusEl.className = 'status-msg';
+        statusEl.textContent = `有 ${wrongCount} 组密钥不对，再核对一下今天的聊天梗！`;
+      }
+    });
+  }
+
+  // =========================================================================
+  // STAGE 3: 西贡光纤圣诞树 (4x4 Pipe Rotation Puzzle)
+  // =========================================================================
+  function renderStage3() {
+    // Directions: 0=N, 1=E, 2=S, 3=W
+    // Base connections at rot=0:
+    const BASE = {
+      I: [0, 2],       // vertical
+      L: [0, 1],       // N-E corner
+      T: [0, 1, 2],    // N-E-S tee
+      X: [0, 1, 2, 3]  // cross
+    };
+    // Guaranteed valid path from (0,0) -> (0,1) -> (1,1) -> (1,2) -> (2,2) -> (2,3) -> (3,3)
+    // Plus decorative branches so it looks rich
+    const layout = [
+      // row 0
+      { type: 'L', sol: 1 }, // (0,0) E-S? wait rot 1 of [0,1] -> [1,2] (E,S) -> enters from W? Let's make (0,0) connect E & S (or just E)
+      { type: 'L', sol: 2 }, // (0,1) rot 2 of [0,1] -> [2,3] (S,W) connects W(0,0) & S(1,1)
+      { type: 'L', sol: 2 },
+      { type: 'I', sol: 0 },
+      // row 1
+      { type: 'I', sol: 0 },
+      { type: 'L', sol: 0 }, // (1,1) rot 0 -> [0,1] (N,E) connects N(0,1) & E(1,2)
+      { type: 'L', sol: 2 }, // (1,2) rot 2 -> [2,3] (S,W) connects W(1,1) & S(2,2)
+      { type: 'T', sol: 3 },
+      // row 2
+      { type: 'T', sol: 1 },
+      { type: 'L', sol: 1 },
+      { type: 'L', sol: 0 }, // (2,2) rot 0 -> [0,1] (N,E) connects N(1,2) & E(2,3)
+      { type: 'L', sol: 2 }, // (2,3) rot 2 -> [2,3] (S,W) connects W(2,2) & S(3,3)
+      // row 3
+      { type: 'L', sol: 0 },
+      { type: 'I', sol: 1 },
+      { type: 'T', sol: 0 },
+      { type: 'L', sol: 3 }  // (3,3) rot 3 -> [3,0] (W,N) connects N(2,3)!
+    ];
+    // Path cells indices: 0, 1, 5, 6, 10, 11, 15
+    const pathCells = [0, 1, 5, 6, 10, 11, 15];
+
+    // Scramble rotations so none of the path cells start all solved
+    const rots = layout.map((cell, idx) => {
+      if (pathCells.includes(idx)) return (cell.sol + 1 + (idx % 3)) % 4;
+      return (cell.sol + idx) % 4;
+    });
+
+    function dirsAt(idx) {
+      const base = BASE[layout[idx].type];
+      const r = rots[idx] % 4;
+      return base.map(d => (d + r) % 4);
+    }
+
+    function computePowered() {
+      const visited = new Set([0]);
+      const q = [0];
+      const drc = [[-1,0],[0,1],[1,0],[0,-1]];
+      while (q.length) {
+        const cur = q.shift();
+        const r = Math.floor(cur / 4), c = cur % 4;
+        const myDirs = dirsAt(cur);
+        for (const d of myDirs) {
+          const nr = r + drc[d][0], nc = c + drc[d][1];
+          if (nr < 0 || nr >= 4 || nc < 0 || nc >= 4) continue;
+          const nxt = nr * 4 + nc;
+          const opp = (d + 2) % 4;
+          if (!visited.has(nxt) && dirsAt(nxt).includes(opp)) {
+            visited.add(nxt);
+            q.push(nxt);
+          }
+        }
+      }
+      return visited;
+    }
+
+    function svgFor(type, powered) {
+      const stroke = powered ? '#34d399' : '#475569';
+      const glow = powered ? 'filter="drop-shadow(0 0 6px #34d399)"' : '';
+      let paths = '';
+      if (type === 'I') paths = `<line x1="50" y1="0" x2="50" y2="100" stroke="${stroke}" stroke-width="14" stroke-linecap="round"/>`;
+      else if (type === 'L') paths = `<path d="M50 0 L50 50 L100 50" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+      else if (type === 'T') paths = `<path d="M50 0 L50 100 M50 50 L100 50" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round"/>`;
+      else paths = `<path d="M50 0 L50 100 M0 50 L100 50" fill="none" stroke="${stroke}" stroke-width="14" stroke-linecap="round"/>`;
+      return `<svg viewBox="0 0 100 100" ${glow}>${paths}<circle cx="50" cy="50" r="8" fill="${powered ? '#fde68a' : '#334155'}"/></svg>`;
+    }
+
+    container.innerHTML = `
+      <div class="stage-head">
+        <h2>第 3 关 · 西贡光纤圣诞树</h2>
+        <p>点击任意方格顺时针旋转光纤，把左上角「西贡咖啡馆电源 ☕」的电流导通到右下角「圣诞树顶星 ⭐」！</p>
+      </div>
+      <div class="pipe-wrap">
+        <div class="pipe-endpoints"><span>☕ 电源入口 (左上)</span><span>顶星终点 (右下) ⭐</span></div>
+        <div class="pipe-grid" id="pipe-grid"></div>
+      </div>
+      <div class="hint-box" id="s3-hint"></div>
+      <div class="actions-row">
+        <button class="btn" id="s3-reset">重置光纤</button>
+        <button class="btn" id="s3-hint-btn">防卡关提示</button>
+      </div>
+    `;
+
+    const gridEl = document.getElementById('pipe-grid');
+    const hintBox = document.getElementById('s3-hint');
+    let hintCell = -1;
+
+    function draw() {
+      const powered = computePowered();
+      gridEl.innerHTML = '';
+      layout.forEach((cell, idx) => {
+        const div = document.createElement('button');
+        const isPow = powered.has(idx);
+        div.className = 'pipe-cell' + (isPow ? ' powered' : '') + (idx === hintCell ? ' hint-pulse' : '');
+        div.innerHTML = svgFor(cell.type, isPow);
+        div.querySelector('svg').style.transform = `rotate(${rots[idx] * 90}deg)`;
+        if (idx === 0) div.insertAdjacentHTML('beforeend', '<span style="position:absolute;top:3px;left:5px;font-size:11px;">☕</span>');
+        if (idx === 15) div.insertAdjacentHTML('beforeend', '<span style="position:absolute;bottom:3px;right:5px;font-size:11px;">⭐</span>');
+        div.addEventListener('click', () => {
+          sfxClick();
+          hintCell = -1;
+          rots[idx] = (rots[idx] + 1) % 4;
+          draw();
+          if (computePowered().has(15)) {
+            setTimeout(advanceStage, 400);
+          }
+        });
+        gridEl.appendChild(div);
+      });
+    }
+    draw();
+
+    document.getElementById('s3-reset').addEventListener('click', () => { sfxClick(); renderStage3(); });
+    document.getElementById('s3-hint-btn').addEventListener('click', () => {
+      sfxClick();
+      const bad = pathCells.find(i => rots[i] % 4 !== layout[i].sol);
+      if (bad !== undefined) {
+        hintCell = bad;
+        hintBox.textContent = `提示：沿着阶梯折线往下导通！金框标出的第 ${Math.floor(bad/4)+1} 行第 ${(bad%4)+1} 列还没转到位。`;
+        hintBox.classList.add('show');
+        draw();
+      }
+    });
+  }
+
+  // =========================================================================
+  // STAGE 4: 圣诞星轨共振 (3-Ring Coupled Orbital Lock)
+  // =========================================================================
+  function renderStage4() {
+    // 3 rings: 0=outer(❄️), 1=mid(🦎), 2=inner(🐘), each mod 6, target=[0,0,0]
+    // Moves:
+    //   A: [+1, +1,  0]
+    //   B: [ 0, +1, +1]
+    //   C: [+2,  0, +1]
+    // Suppose solution from start is: A x 2, B x 1, C x 2
+    // Total delta of solution = [2*1 + 0 + 2*2, 2*1 + 1 + 0, 0 + 1 + 2] = [6, 3, 3] ≡ [0, 3, 3] (mod 6)
+    // Better: solution A x 2, B x 2, C x 1 -> delta = [4, 4, 3] -> start = [2, 2, 3]!
+    let rings = [2, 2, 3];
+    const moves = [
+      { label: '脉冲 A', desc: '雪花+1 · 老四+1', d: [1, 1, 0] },
+      { label: '脉冲 B', desc: '老四+1 · 大象+1', d: [0, 1, 1] },
+      { label: '脉冲 C', desc: '雪花+2 · 大象+1', d: [2, 0, 1] }
+    ];
+
+    // BFS solver for exact next-move hint from any state!
+    function solveNextMove(state) {
+      const key = s => s.join(',');
+      if (key(state) === '0,0,0') return null;
+      const q = [[state, -1]];
+      const seen = new Set([key(state)]);
+      while (q.length) {
+        const [cur, first] = q.shift();
+        for (let m = 0; m < 3; m++) {
+          const nxt = [
+            (cur[0] + moves[m].d[0]) % 6,
+            (cur[1] + moves[m].d[1]) % 6,
+            (cur[2] + moves[m].d[2]) % 6
+          ];
+          const k = key(nxt);
+          const f = first === -1 ? m : first;
+          if (k === '0,0,0') return f;
+          if (!seen.has(k)) { seen.add(k); q.push([nxt, f]); }
+        }
+      }
+      return null;
+    }
+
+    container.innerHTML = `
+      <div class="stage-head">
+        <h2>第 4 关 · 圣诞星轨共振</h2>
+        <p>三圈联动星环承载着雪花 ❄️、老四 🦎 与大象 🐘。使用下方三组联动脉冲，把它们同时校准到 12 点钟的北极星 ⭐ 处！</p>
+      </div>
+      <div class="orbit-box">
+        <svg class="orbit-svg" viewBox="0 0 260 260" id="orbit-svg"></svg>
+        <div class="ring-controls" id="ring-controls"></div>
+      </div>
+      <div class="hint-box" id="s4-hint"></div>
+      <div class="actions-row">
+        <button class="btn" id="s4-reset">重置星环</button>
+        <button class="btn" id="s4-hint-btn">防卡关提示</button>
+      </div>
+    `;
+
+    const svgEl = document.getElementById('orbit-svg');
+    const ctrlEl = document.getElementById('ring-controls');
+    const hintBox = document.getElementById('s4-hint');
+
+    function polar(r, idx) {
+      const ang = (idx / 6) * Math.PI * 2 - Math.PI / 2;
+      return [130 + Math.cos(ang) * r, 130 + Math.sin(ang) * r];
+    }
+
+    function draw() {
+      const radii = [104, 72, 42];
+      const icons = ['❄️', '🦎', '🐘'];
+      const colors = ['#38bdf8', '#34d399', '#f7d78a'];
+      let html = `
+        <line x1="130" y1="8" x2="130" y2="130" stroke="rgba(247,215,138,0.28)" stroke-dasharray="4 4" stroke-width="2"/>
+        <text x="130" y="18" text-anchor="middle" font-size="16">⭐</text>
+      `;
+      radii.forEach((r, idx) => {
+        const aligned = rings[idx] === 0;
+        html += `<circle cx="130" cy="130" r="${r}" fill="none" stroke="${aligned ? colors[idx] : 'rgba(255,255,255,0.16)'}" stroke-width="${aligned ? 2.5 : 1.5}"/>`;
+        for (let k = 0; k < 6; k++) {
+          const [tx, ty] = polar(r, k);
+          html += `<circle cx="${tx}" cy="${ty}" r="2.2" fill="rgba(255,255,255,0.22)"/>`;
+        }
+        const [px, py] = polar(r, rings[idx]);
+        html += `
+          <circle cx="${px}" cy="${py}" r="14" fill="rgba(8,16,34,0.92)" stroke="${colors[idx]}" stroke-width="2"/>
+          <text x="${px}" y="${py + 5}" text-anchor="middle" font-size="14">${icons[idx]}</text>
+        `;
+      });
+      svgEl.innerHTML = html;
+    }
+
+    moves.forEach((m, mi) => {
+      const b = document.createElement('button');
+      b.className = 'ring-btn';
+      b.innerHTML = `<b>${m.label}</b><span>${m.desc}</span>`;
+      b.addEventListener('click', () => {
+        sfxClick();
+        rings = [
+          (rings[0] + m.d[0]) % 6,
+          (rings[1] + m.d[1]) % 6,
+          (rings[2] + m.d[2]) % 6
+        ];
+        hintBox.classList.remove('show');
+        draw();
+        if (rings[0] === 0 && rings[1] === 0 && rings[2] === 0) {
+          setTimeout(advanceStage, 450);
+        }
+      });
+      ctrlEl.appendChild(b);
+    });
+    draw();
+
+    document.getElementById('s4-reset').addEventListener('click', () => { sfxClick(); renderStage4(); });
+    document.getElementById('s4-hint-btn').addEventListener('click', () => {
+      sfxClick();
+      const next = solveNextMove(rings);
+      if (next !== null) {
+        hintBox.textContent = `提示：下一步按「${moves[next].label}」（${moves[next].desc}）就能离共振更近一步！`;
+        hintBox.classList.add('show');
+      }
+    });
+  }
+
+  function renderStage() {
+    if (currentStage === 0) renderStage1();
+    else if (currentStage === 1) renderStage2();
+    else if (currentStage === 2) renderStage3();
+    else if (currentStage === 3) renderStage4();
+  }
+
+  // =========================================================================
+  // FINALE: 3D Particle Christmas Tree + Interactive Fireworks!
+  // =========================================================================
+  let finaleStarted = false;
+  let triggerFinaleFirework = () => {};
+
+  function launchFinale() {
+    document.getElementById('finale-screen').classList.add('show');
+    if (finaleStarted) {
+      triggerFinaleFirework();
+      return;
+    }
+    finaleStarted = true;
+
+    const mount = document.getElementById('finale-canvas');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040918, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 5.5, 22);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    mount.appendChild(renderer.domElement);
+
+    // 9,000-particle Christmas Tree
+    const N = 9000;
+    const pos = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const sz = new Float32Array(N);
+    const c1 = new THREE.Color(0x10b981), c2 = new THREE.Color(0x6ee7b7), c3 = new THREE.Color(0xfde047), c4 = new THREE.Color(0xfb7185);
+    for (let i = 0; i < N; i++) {
+      const t = Math.pow(Math.random(), 0.78);
+      const y = -1.2 + t * 11.2;
+      const r = (1 - t) * 4.8 * (1 + 0.16 * Math.sin(t * Math.PI * 10)) * Math.pow(Math.random(), 0.35);
+      const a = t * 24 + i * 2.39996;
+      pos[i*3] = Math.cos(a) * r;
+      pos[i*3+1] = y;
+      pos[i*3+2] = Math.sin(a) * r;
+      const roll = Math.random();
+      const c = roll < 0.62 ? c1.clone().lerp(c2, Math.random()) : roll < 0.88 ? c3 : c4;
+      col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+      sz[i] = 1.4 + Math.random() * 2.2;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uPR: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+      vertexShader: `
+        attribute vec3 aColor; attribute float aSize;
+        varying vec3 vColor; uniform float uTime; uniform float uPR;
+        void main() {
+          vColor = aColor;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float tw = 0.75 + 0.25 * sin(uTime * 3.0 + position.y * 2.0 + position.x);
+          gl_PointSize = aSize * tw * uPR * (150.0 / -mv.z);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float glow = pow(1.0 - d * 2.0, 2.0);
+          gl_FragColor = vec4(vColor * 1.2 + vec3(0.2), glow);
+        }
+      `
+    });
+    const tree = new THREE.Points(geo, mat);
+    scene.add(tree);
+
+    // Top star
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.65, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    star.position.set(0, 10.4, 0);
+    scene.add(star);
+
+    // Fireworks
+    const fws = [];
+    const pals = [[0xfde047, 0xfb923c], [0x34d399, 0x38bdf8], [0xfb7185, 0xfef08a]];
+    function spawnFW(x, y, z) {
+      const cnt = 180;
+      const p = new Float32Array(cnt * 3), v = new Float32Array(cnt * 3), c = new Float32Array(cnt * 3);
+      const pal = pals[Math.floor(Math.random() * pals.length)].map(h => new THREE.Color(h));
+      for (let i = 0; i < cnt; i++) {
+        p[i*3]=x; p[i*3+1]=y; p[i*3+2]=z;
+        const th = Math.random() * Math.PI * 2, ph = Math.acos(2*Math.random()-1), sp = 2.5 + Math.random() * 5.2;
+        v[i*3]=Math.sin(ph)*Math.cos(th)*sp; v[i*3+1]=Math.cos(ph)*sp+1.2; v[i*3+2]=Math.sin(ph)*Math.sin(th)*sp;
+        const cc = pal[i % pal.length];
+        c[i*3]=cc.r; c[i*3+1]=cc.g; c[i*3+2]=cc.b;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      g.setAttribute('aColor', new THREE.BufferAttribute(c, 3));
+      const m = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: { uLife: { value: 1 }, uPR: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+        vertexShader: `attribute vec3 aColor; varying vec3 vColor; uniform float uLife; uniform float uPR;
+          void main(){ vColor=aColor; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=(2.0+2.5*uLife)*uPR*(140.0/-mv.z); gl_Position=projectionMatrix*mv; }`,
+        fragmentShader: `varying vec3 vColor; uniform float uLife;
+          void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard; gl_FragColor=vec4(vColor*1.3, pow(1.0-d*2.0,2.0)*uLife); }`
+      });
+      const pts = new THREE.Points(g, m);
+      scene.add(pts);
+      fws.push({ pts, p, v, g, m, life: 1.0 });
+    }
+
+    triggerFinaleFirework = () => {
+      for (let k = 0; k < 3; k++) {
+        setTimeout(() => spawnFW((Math.random()-0.5)*11, 5 + Math.random()*7, (Math.random()-0.5)*7), k * 220);
+      }
+    };
+    triggerFinaleFirework();
+
+    mount.addEventListener('pointerdown', (e) => {
+      sfxClick();
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+      spawnFW(nx * 9, 5 + ny * 5, (Math.random() - 0.5) * 4);
+    });
+    document.getElementById('btn-finale-fw').addEventListener('click', () => { sfxClick(); triggerFinaleFirework(); });
+    document.getElementById('btn-replay').addEventListener('click', () => {
+      sfxClick();
+      document.getElementById('finale-screen').classList.remove('show');
+      currentStage = 0;
+      updateStepper();
+      renderStage();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const el = clock.getElapsedTime();
+      mat.uniforms.uTime.value = el;
+      tree.rotation.y = el * 0.28;
+      star.rotation.y = -el * 0.9;
+      camera.lookAt(0, 3.8, 0);
+
+      for (let i = fws.length - 1; i >= 0; i--) {
+        const fw = fws[i];
+        fw.life -= dt * 0.6;
+        if (fw.life <= 0) { scene.remove(fw.pts); fw.g.dispose(); fw.m.dispose(); fws.splice(i, 1); continue; }
+        fw.m.uniforms.uLife.value = fw.life;
+        for (let j = 0; j < fw.p.length; j += 3) {
+          fw.v[j] *= 0.97; fw.v[j+1] = fw.v[j+1]*0.97 - 2.6*dt; fw.v[j+2] *= 0.97;
+          fw.p[j] += fw.v[j]*dt; fw.p[j+1] += fw.v[j+1]*dt; fw.p[j+2] += fw.v[j+2]*dt;
+        }
+        fw.g.attributes.position.needsUpdate = true;
+      }
+      renderer.render(scene, camera);
+    }
+    loop();
+  }
+
+  updateStepper();
+  renderStage();
+})();
+</script>
+</body>
+</html>
